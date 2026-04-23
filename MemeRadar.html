@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemeRadar — KOL Signal Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #050a05;
+    --bg2: #0a120a;
+    --bg3: #0f1a0f;
+    --green: #00ff41;
+    --green2: #00cc33;
+    --green3: #00ff4133;
+    --green4: #00ff4111;
+    --dim: #1a2e1a;
+    --muted: #3a5c3a;
+    --text: #c8e6c8;
+    --text2: #7aaa7a;
+    --red: #ff4141;
+    --red2: #ff414133;
+    --amber: #ffaa00;
+    --amber2: #ffaa0022;
+    --border: #00ff4122;
+    --border2: #00ff4144;
+    --mono: 'Share Tech Mono', monospace;
+    --head: 'Orbitron', sans-serif;
+    --body: 'Rajdhani', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+  ::selection { background: var(--green3); color: var(--green); }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--green2); border-radius: 2px; }
+
+  /* SCANLINES */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,65,0.015) 2px, rgba(0,255,65,0.015) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(5,10,5,0.92);
+    border-bottom: 1px solid var(--border2);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 58px;
+  }
+  .logo {
+    font-family: var(--head);
+    font-size: 20px;
+    color: var(--green);
+    letter-spacing: 3px;
+    text-shadow: 0 0 20px var(--green);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: blink 1s infinite; box-shadow: 0 0 10px var(--green); }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.2} }
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: color 0.2s;
+    text-transform: uppercase;
+  }
+  .nav-links a:hover { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  .nav-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6rem 2rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 50px 50px;
+    opacity: 0.4;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { 0%{background-position:0 0} 100%{background-position:50px 50px} }
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,65,0.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+  .hero-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--green);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.2s forwards;
+  }
+  .hero-title {
+    font-family: var(--head);
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 40px rgba(0,255,65,0.5), 0 0 80px rgba(0,255,65,0.2);
+    letter-spacing: 6px;
+    line-height: 1;
+    margin-bottom: 1rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.4s forwards;
+  }
+  .hero-sub {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+    letter-spacing: 2px;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.6s forwards;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.6s 0.8s forwards;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat-num { font-family: var(--head); font-size: 28px; color: var(--green); font-weight: 700; }
+  .hero-stat-label { font-family: var(--mono); font-size: 10px; color: var(--text2); letter-spacing: 2px; text-transform: uppercase; }
+  .hero-btns { display: flex; gap: 1rem; opacity: 0; animation: fadeUp 0.6s 1s forwards; }
+  .btn-primary {
+    padding: 12px 28px;
+    background: var(--green);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border: none;
+    cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary:hover { background: #fff; box-shadow: 0 0 20px var(--green); }
+  .btn-outline {
+    padding: 12px 28px;
+    background: transparent;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 2px;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-outline:hover { border-color: var(--green); box-shadow: 0 0 15px var(--green3); }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  /* TICKER */
+  .ticker-wrap { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden; padding: 8px 0; }
+  .ticker { display: flex; gap: 0; animation: tickerScroll 30s linear infinite; white-space: nowrap; }
+  .ticker-item { display: inline-flex; align-items: center; gap: 8px; padding: 0 24px; font-family: var(--mono); font-size: 12px; border-right: 1px solid var(--border); }
+  .ticker-coin { color: var(--green); font-weight: 700; }
+  .ticker-up { color: #00ff41; }
+  .ticker-down { color: var(--red); }
+  @keyframes tickerScroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+  /* SECTIONS */
+  section { padding: 5rem 2rem; max-width: 1280px; margin: 0 auto; }
+  .section-header { margin-bottom: 2.5rem; }
+  .section-tag { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .section-title { font-family: var(--head); font-size: 28px; font-weight: 700; color: #fff; letter-spacing: 2px; }
+  .section-line { width: 60px; height: 2px; background: var(--green); margin-top: 10px; box-shadow: 0 0 10px var(--green); }
+
+  /* KOL FEED */
+  .kol-layout { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+  .tweet-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-bottom: 10px;
+    position: relative;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .tweet-card:hover { border-color: var(--border2); box-shadow: 0 0 20px var(--green4); }
+  .tweet-card.bullish { border-left: 2px solid var(--green); }
+  .tweet-card.bearish { border-left: 2px solid var(--red); }
+  .tweet-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 12px; font-weight: 700; flex-shrink: 0; border: 1px solid var(--border2); }
+  .kol-name { font-family: var(--body); font-size: 14px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 5px; }
+  .verified { width: 14px; height: 14px; background: #1D9BF0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; }
+  .kol-handle { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+  .tweet-time-tag { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--text2); }
+  .tweet-text { font-size: 14px; color: var(--text); line-height: 1.6; margin-bottom: 10px; }
+  .tweet-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .coin-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .coin-tag { padding: 2px 10px; font-family: var(--mono); font-size: 11px; font-weight: 700; border: 1px solid; }
+  .coin-tag.bull { color: var(--green); border-color: var(--green); background: var(--green4); }
+  .coin-tag.bear { color: var(--red); border-color: var(--red); background: var(--red2); }
+  .impact-badge { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; padding: 2px 10px; border: 1px solid; }
+  .impact-high { color: var(--amber); border-color: var(--amber); background: var(--amber2); }
+  .impact-med { color: var(--green); border-color: var(--green); background: var(--green4); }
+  .impact-low { color: var(--text2); border-color: var(--muted); }
+  .price-move { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 8px; }
+  .price-up { color: var(--green); }
+  .price-down { color: var(--red); }
+  .new-badge { position: absolute; top: 8px; right: 12px; background: var(--red); color: #fff; font-family: var(--mono); font-size: 9px; letter-spacing: 1px; padding: 2px 7px; animation: blink 1s infinite; }
+  .filter-row { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 16px; background: transparent; color: var(--text2); font-family: var(--mono); font-size: 11px; letter-spacing: 1px; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; text-transform: uppercase; }
+  .filter-btn.active, .filter-btn:hover { color: var(--green); border-color: var(--green); background: var(--green4); }
+
+  /* KOL SIDEBAR */
+  .kol-sidebar { position: sticky; top: 80px; }
+  .sidebar-card { background: var(--bg2); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+  .sidebar-title { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .kol-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .kol-row:last-child { border-bottom: none; }
+  .kol-rank { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 20px; }
+  .kol-score { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--green); font-weight: 700; }
+
+  /* SIGNALS */
+  .signals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .signal-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+  .signal-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .signal-card.buy::before { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .signal-card.sell::before { background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .signal-card.watch::before { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .signal-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .signal-type { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; margin-bottom: 8px; }
+  .signal-type.buy { color: var(--green); }
+  .signal-type.sell { color: var(--red); }
+  .signal-type.watch { color: var(--amber); }
+  .signal-coin { font-family: var(--head); font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .signal-price { font-family: var(--mono); font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+  .signal-meta { display: flex; justify-content: space-between; }
+  .signal-label { font-family: var(--mono); font-size: 10px; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; }
+  .signal-value { font-family: var(--mono); font-size: 13px; color: var(--text); font-weight: 600; }
+  .confidence-bar { height: 3px; background: var(--dim); margin-top: 12px; border-radius: 2px; overflow: hidden; }
+  .confidence-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .fill-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .fill-red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .fill-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+  /* PORTFOLIO */
+  .portfolio-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+  .portfolio-balance { font-family: var(--head); font-size: 48px; font-weight: 700; color: var(--green); text-shadow: 0 0 30px rgba(0,255,65,0.4); }
+  .portfolio-change { font-family: var(--mono); font-size: 13px; color: var(--green); }
+  .portfolio-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+  .portfolio-table th { text-align: left; padding: 10px 12px; color: var(--text2); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .portfolio-table td { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .portfolio-table tr:hover td { background: var(--green4); }
+  .td-coin { color: #fff; font-weight: 700; font-family: var(--body); font-size: 14px; }
+  .td-up { color: var(--green); }
+  .td-down { color: var(--red); }
+  .pf-sparkline { display: inline-block; width: 60px; height: 24px; vertical-align: middle; }
+
+  /* ALERT BELL */
+  .alert-list { display: flex; flex-direction: column; gap: 10px; }
+  .alert-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--green);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .alert-item.danger { border-left-color: var(--red); }
+  .alert-item.warn { border-left-color: var(--amber); }
+  .alert-icon { font-size: 18px; flex-shrink: 0; }
+  .alert-text { flex: 1; }
+  .alert-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+  .alert-desc { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+  .alert-time { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  /* FOOTER */
+  footer {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 2rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+  footer span { color: var(--green); }
+
+  /* SECTION DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .kol-layout { grid-template-columns: 1fr; }
+    .kol-sidebar { position: static; }
+    .hero-stats { gap: 1.5rem; }
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    MEMERADAR
+  </div>
+  <div class="nav-links">
+    <a href="#kol">KOL Feed</a>
+    <a href="#signals">Signals</a>
+    <a href="#portfolio">Portfolio</a>
+    <a href="#alerts">Alerts</a>
+  </div>
+  <div class="nav-status">
+    <div class="logo-dot" style="width:6px;height:6px"></div>
+    LIVE · BTC $68,421
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" style="max-width:100%;padding-top:100px">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-tag">// Memecoin Intelligence Terminal v2.0</div>
+  <div class="hero-title">MEMERADAR</div>
+  <div class="hero-sub">KOL SIGNALS · BUY/SELL ALERTS · PORTFOLIO TRACKING</div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="hero-stat-num" id="kol-count">42</div><div class="hero-stat-label">KOLs Tracked</div></div>
+    <div class="hero-stat"><div class="hero-stat-num" id="signal-count">187</div><div class="hero-stat-label">Signals Today</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">94%</div><div class="hero-stat-label">Accuracy Rate</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">$2.4M</div><div class="hero-stat-label">Vol Tracked</div></div>
+  </div>
+  <div class="hero-btns">
+    <a href="#kol" class="btn-primary">LAUNCH TERMINAL</a>
+    <a href="#signals" class="btn-outline">VIEW SIGNALS</a>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker" id="ticker"></div>
+</div>
+
+<hr class="divider" />
+
+<!-- KOL FEED -->
+<section id="kol">
+  <div class="section-header">
+    <div class="section-tag">// 01 — Real-time Intelligence</div>
+    <div class="section-title">KOL TWEET FEED</div>
+    <div class="section-line"></div>
+  </div>
+  <div class="filter-row" id="kol-filters">
+    <button class="filter-btn active" data-filter="all">ALL</button>
+    <button class="filter-btn" data-filter="bullish">BULLISH</button>
+    <button class="filter-btn" data-filter="bearish">BEARISH</button>
+    <button class="filter-btn" data-filter="high">HIGH IMPACT</button>
+  </div>
+  <div class="kol-layout">
+    <div id="tweet-feed"></div>
+    <div class="kol-sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-title">TOP KOLs BY IMPACT</div>
+        <div id="kol-leaderboard"></div>
+      </div>
+      <div class="sidebar-card">
+        <div class="sidebar-title">MARKET SENTIMENT</div>
+        <div style="text-align:center;padding:1rem 0">
+          <div style="font-family:var(--head);font-size:40px;color:var(--green);font-weight:700" id="sentiment-score">72</div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;margin-bottom:12px">GREED INDEX</div>
+          <div style="background:var(--dim);height:8px;border-radius:4px;overflow:hidden">
+            <div style="width:72%;height:100%;background:linear-gradient(90deg,var(--green2),var(--green));box-shadow:0 0 10px var(--green)"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px"><span>FEAR</span><span>GREED</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- SIGNALS -->
+<section id="signals">
+  <div class="section-header">
+    <div class="section-tag">// 02 — AI-Powered Signals</div>
+    <div class="section-title">BUY / SELL ALERTS</div>
+    <div class="section-line"></div>
+  </div>
+  <div class="signals-grid" id="signals-grid"></div>
+</section>
+
+<hr class="divider" />
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="section-header">
+    <div class="section-tag">// 03 — Portfolio Tracker</div>
+    <div class="section-title">MY HOLDINGS</div>
+    <div class="section-line"></div>
+  </div>
+  <div class="portfolio-header">
+    <div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;margin-bottom:6px">TOTAL VALUE</div>
+      <div class="portfolio-balance">$12,847.30</div>
+      <div class="portfolio-change">▲ +$1,204.20 (10.3%) today</div>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap">
+      <div style="background:var(--bg2);border:1px solid var(--border);padding:14px 20px;text-align:center">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:1px">BEST GAINER</div>
+        <div style="font-family:var(--head);font-size:18px;color:var(--green);font-weight:700">$PEPE</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--green)">+34.2%</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--border);padding:14px 20px;text-align:center">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text2);letter-spacing:1px">WORST</div>
+        <div style="font-family:var(--head);font-size:18px;color:var(--red);font-weight:700">$FLOKI</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--red)">-8.1%</div>
+      </div>
+    </div>
+  </div>
+  <table class="portfolio-table">
+    <thead>
+      <tr>
+        <th>Coin</th>
+        <th>Price</th>
+        <th>Holdings</th>
+        <th>Value</th>
+        <th>24H Change</th>
+        <th>PnL</th>
+      </tr>
+    </thead>
+    <tbody id="portfolio-body"></tbody>
+  </table>
+</section>
+
+<hr class="divider" />
+
+<!-- ALERTS -->
+<section id="alerts">
+  <div class="section-header">
+    <div class="section-tag">// 04 — Notifications</div>
+    <div class="section-title">RECENT ALERTS</div>
+    <div class="section-line"></div>
+  </div>
+  <div class="alert-list" id="alert-list"></div>
+</section>
+
+<footer>
+  <p>MEMERADAR &nbsp;·&nbsp; KOL SIGNAL INTELLIGENCE &nbsp;·&nbsp; <span>LIVE</span> &nbsp;·&nbsp; NOT FINANCIAL ADVICE &nbsp;·&nbsp; DYOR</p>
+</footer>
+
+<script>
+// ── TICKER ──
+const tickerCoins = [
+  {sym:'$DOGE',price:'0.1842',chg:'+12.4%',up:true},
+  {sym:'$SHIB',price:'0.0000248',chg:'+8.7%',up:true},
+  {sym:'$PEPE',price:'0.0000134',chg:'+34.2%',up:true},
+  {sym:'$WIF',price:'2.14',chg:'-6.7%',up:false},
+  {sym:'$BONK',price:'0.0000341',chg:'+19.1%',up:true},
+  {sym:'$FLOKI',price:'0.000198',chg:'-8.1%',up:false},
+  {sym:'$MEME',price:'0.0341',chg:'+5.3%',up:true},
+  {sym:'$TURBO',price:'0.00421',chg:'+22.8%',up:true},
+  {sym:'$MOG',price:'0.00000812',chg:'-3.2%',up:false},
+  {sym:'BTC',price:'68,421',chg:'+2.1%',up:true},
+  {sym:'ETH',price:'3,284',chg:'+1.8%',up:true},
+  {sym:'SOL',price:'178.4',chg:'+4.4%',up:true},
+];
+const tickEl = document.getElementById('ticker');
+const makeItems = () => tickerCoins.map(c=>`<span class="ticker-item"><span class="ticker-coin">${c.sym}</span><span style="color:#fff">$${c.price}</span><span class="${c.up?'ticker-up':'ticker-down'}">${c.chg}</span></span>`).join('');
+tickEl.innerHTML = makeItems() + makeItems();
+
+// ── TWEETS ──
+const tweets = [
+  {id:1,name:'Elon Musk',handle:'@elonmusk',initials:'EM',color:'#00aaff',verified:true,time:'2m ago',text:'The doge will prevail 🐕',coins:[{name:'$DOGE',type:'bull'},{name:'$SHIB',type:'bull'}],sentiment:'bullish',impact:'high',priceMove:'+18.4%',priceMoveUp:true,likes:'142K',rt:'38K',isNew:true},
+  {id:2,name:'Ansem',handle:'@blknoiz06',initials:'AN',color:'#7733ff',verified:true,time:'14m ago',text:'PEPE is the strongest memecoin setup I\'ve seen all month. The chart is coiling tight — everyone sleeping on this.',coins:[{name:'$PEPE',type:'bull'}],sentiment:'bullish',impact:'high',priceMove:'+9.2%',priceMoveUp:true,likes:'21K',rt:'4.1K',isNew:false},
+  {id:3,name:'Hsaka',handle:'@HsakaTrades',initials:'HS',color:'#00aa55',verified:true,time:'31m ago',text:'Taking profits on $WIF here. Great run but overextended. Risk/reward not in my favor. Rotating to lower caps.',coins:[{name:'$WIF',type:'bear'}],sentiment:'bearish',impact:'med',priceMove:'-6.7%',priceMoveUp:false,likes:'8.4K',rt:'1.7K',isNew:false},
+  {id:4,name:'Murad Mahmudov',handle:'@MustStopMurad',initials:'MM',color:'#ff6600',verified:true,time:'1h ago',text:'Memecoins are the new religion. Communities > utility. $BONK has the strongest holder base in the space right now.',coins:[{name:'$BONK',type:'bull'},{name:'$FLOKI',type:'bull'}],sentiment:'bullish',impact:'high',priceMove:'+12.1%',priceMoveUp:true,likes:'34K',rt:'7.2K',isNew:false},
+  {id:5,name:'Cobie',handle:'@cobie',initials:'CB',color:'#888',verified:true,time:'2h ago',text:'Every memecoin pump is a liquidity extraction event from retail. Not saying don\'t play — just know what game you\'re in.',coins:[{name:'$MEME',type:'bear'}],sentiment:'bearish',impact:'med',priceMove:'-3.2%',priceMoveUp:false,likes:'19K',rt:'5.1K',isNew:false},
+  {id:6,name:'Crypto Rover',handle:'@rovercrc',initials:'CR',color:'#cc8800',verified:false,time:'3h ago',text:'$SHIB weekly close looks strong. Accumulation pattern forming. Could see 2-3x if BTC holds above 66k.',coins:[{name:'$SHIB',type:'bull'}],sentiment:'bullish',impact:'low',priceMove:'+4.5%',priceMoveUp:true,likes:'5.2K',rt:'980',isNew:false},
+];
+let activeFilter = 'all';
+function renderTweets(filter){
+  const feed = document.getElementById('tweet-feed');
+  let list = tweets;
+  if(filter==='bullish') list=tweets.filter(t=>t.sentiment==='bullish');
+  if(filter==='bearish') list=tweets.filter(t=>t.sentiment==='bearish');
+  if(filter==='high') list=tweets.filter(t=>t.impact==='high');
+  feed.innerHTML = list.map(t=>`
+    <div class="tweet-card ${t.sentiment}">
+      ${t.isNew?'<span class="new-badge">● NEW</span>':''}
+      <div class="tweet-top">
+        <div class="avatar" style="background:${t.color}22;color:${t.color}">${t.initials}</div>
+        <div>
+          <div class="kol-name">${t.name} ${t.verified?'<span class="verified">✓</span>':''}</div>
+          <div class="kol-handle">${t.handle}</div>
+        </div>
+        <div class="tweet-time-tag">${t.time}</div>
+      </div>
+      <div class="tweet-text">${t.text}</div>
+      <div class="tweet-footer">
+        <div class="coin-tags">${t.coins.map(c=>`<span class="coin-tag ${c.type}">${c.name}</span>`).join('')}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="price-move ${t.priceMoveUp?'price-up':'price-down'}">${t.priceMoveUp?'▲':'▼'} ${t.priceMove}</span>
+          <span class="impact-badge impact-${t.impact}">${t.impact==='high'?'★ HIGH':t.impact==='med'?'◆ MED':'· LOW'}</span>
+        </div>
+      </div>
+      <div style="margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--muted)">♥ ${t.likes} &nbsp; ↺ ${t.rt}</div>
+    </div>
+  `).join('');
+}
+document.getElementById('kol-filters').addEventListener('click',e=>{
+  const btn=e.target.closest('.filter-btn');
+  if(!btn) return;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTweets(btn.dataset.filter);
+});
+renderTweets('all');
+
+// KOL LEADERBOARD
+const kols=[
+  {name:'Elon Musk',handle:'@elonmusk',score:'98'},
+  {name:'Ansem',handle:'@blknoiz06',score:'91'},
+  {name:'Murad',handle:'@MustStopMurad',score:'87'},
+  {name:'Hsaka',handle:'@HsakaTrades',score:'82'},
+  {name:'Cobie',handle:'@cobie',score:'76'},
+];
+document.getElementById('kol-leaderboard').innerHTML=kols.map((k,i)=>`
+  <div class="kol-row">
+    <span class="kol-rank">${i+1}</span>
+    <div>
+      <div style="font-size:13px;font-weight:600;color:#fff">${k.name}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text2)">${k.handle}</div>
+    </div>
+    <span class="kol-score">${k.score}</span>
+  </div>
+`).join('');
+
+// ── SIGNALS ──
+const signals=[
+  {type:'buy',coin:'$PEPE',price:'$0.0000134',confidence:88,target:'+45%',stop:'-12%',source:'KOL Signal + Volume'},
+  {type:'buy',coin:'$BONK',price:'$0.0000341',confidence:74,target:'+30%',stop:'-15%',source:'Murad Tweet'},
+  {type:'sell',coin:'$WIF',price:'$2.14',confidence:81,target:'-20%',stop:'+8%',source:'Hsaka Signal'},
+  {type:'buy',coin:'$DOGE',price:'$0.1842',confidence:92,target:'+25%',stop:'-10%',source:'Elon Tweet'},
+  {type:'watch',coin:'$SHIB',price:'$0.0000248',confidence:60,target:'+15%',stop:'-18%',source:'Chart Pattern'},
+  {type:'sell',coin:'$FLOKI',price:'$0.000198',confidence:66,target:'-15%',stop:'+10%',source:'Whale Dump Alert'},
+];
+document.getElementById('signals-grid').innerHTML=signals.map(s=>`
+  <div class="signal-card ${s.type}">
+    <div class="signal-type ${s.type}">${s.type==='buy'?'▲ BUY SIGNAL':s.type==='sell'?'▼ SELL SIGNAL':'◉ WATCH'}</div>
+    <div class="signal-coin">${s.coin}</div>
+    <div class="signal-price">${s.price}</div>
+    <div class="signal-meta">
+      <div><div class="signal-label">Target</div><div class="signal-value ${s.type==='sell'?'td-down':'td-up'}">${s.target}</div></div>
+      <div><div class="signal-label">Stop</div><div class="signal-value">${s.stop}</div></div>
+      <div><div class="signal-label">Source</div><div class="signal-value" style="font-size:11px">${s.source}</div></div>
+    </div>
+    <div style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--text2)">CONFIDENCE: ${s.confidence}%</div>
+    <div class="confidence-bar"><div class="confidence-fill fill-${s.type==='buy'?'green':s.type==='sell'?'red':'amber'}" style="width:${s.confidence}%"></div></div>
+  </div>
+`).join('');
+
+// ── PORTFOLIO ──
+const holdings=[
+  {coin:'$DOGE',price:'$0.1842',holdings:'42,000',value:'$7,736',change:'+12.4%',pnl:'+$848',up:true},
+  {coin:'$PEPE',price:'$0.0000134',holdings:'180,000,000',value:'$2,412',change:'+34.2%',pnl:'+$615',up:true},
+  {coin:'$BONK',price:'$0.0000341',holdings:'52,000,000',value:'$1,773',change:'+19.1%',pnl:'+$283',up:true},
+  {coin:'$WIF',price:'$2.14',holdings:'420',value:'$899',change:'-6.7%',pnl:'-$64',up:false},
+  {coin:'$FLOKI',price:'$0.000198',holdings:'1,400,000',value:'$277',change:'-8.1%',pnl:'-$24',up:false},
+];
+document.getElementById('portfolio-body').innerHTML=holdings.map(h=>`
+  <tr>
+    <td class="td-coin">${h.coin}</td>
+    <td>${h.price}</td>
+    <td style="font-size:12px">${h.holdings}</td>
+    <td style="font-weight:600;color:#fff">${h.value}</td>
+    <td class="${h.up?'td-up':'td-down'}">${h.change}</td>
+    <td class="${h.up?'td-up':'td-down'}" style="font-weight:700">${h.pnl}</td>
+  </tr>
+`).join('');
+
+// ── ALERTS ──
+const alerts=[
+  {type:'',icon:'🟢',title:'Elon Musk tweeted about $DOGE',desc:'High impact tweet detected · Price up +18.4% · 2 min ago',time:'JUST NOW'},
+  {type:'',icon:'🟢',title:'BUY signal triggered: $PEPE',desc:'Confidence 88% · Target +45% · Volume spike detected',time:'5 MIN AGO'},
+  {type:'danger',icon:'🔴',title:'SELL signal triggered: $WIF',desc:'Hsaka taking profits · Confidence 81% · Stop at -15%',time:'31 MIN AGO'},
+  {type:'warn',icon:'🟡',title:'Whale alert: $SHIB',desc:'Wallet 0x7f...3a moved 2.4T $SHIB to exchange',time:'1 HR AGO'},
+  {type:'warn',icon:'🟡',title:'KOL activity spike: Murad',desc:'3 tweets about memecoins in last 2 hours',time:'1 HR AGO'},
+  {type:'danger',icon:'🔴',title:'Portfolio down 8.1% on $FLOKI',desc:'Stop loss approaching · Consider reducing position',time:'2 HRS AGO'},
+];
+document.getElementById('alert-list').innerHTML=alerts.map(a=>`
+  <div class="alert-item ${a.type}">
+    <div class="alert-icon">${a.icon}</div>
+    <div class="alert-text">
+      <div class="alert-title">${a.title}</div>
+      <div class="alert-desc">${a.desc}</div>
+    </div>
+    <div class="alert-time">${a.time}</div>
+  </div>
+`).join('');
+
+// animate hero counters
+function animateCount(el,target,duration=1500){
+  const start=performance.now();
+  const startVal=0;
+  function tick(now){
+    const elapsed=now-start;
+    const progress=Math.min(elapsed/duration,1);
+    el.textContent=Math.round(startVal+(target-startVal)*progress);
+    if(progress<1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+setTimeout(()=>{
+  animateCount(document.getElementById('kol-count'),42);
+  animateCount(document.getElementById('signal-count'),187);
+},600);
+
+// new tweet simulation
+setTimeout(()=>{
+  tweets[0].isNew=false;
+  tweets.unshift({id:99,name:'Elon Musk',handle:'@elonmusk',initials:'EM',color:'#00aaff',verified:true,time:'just now',text:'Dogecoin is going to the moon 🚀🌕🐕',coins:[{name:'$DOGE',type:'bull'}],sentiment:'bullish',impact:'high',priceMove:'+22.1%',priceMoveUp:true,likes:'0',rt:'0',isNew:true});
+  renderTweets(document.querySelector('.filter-btn.active').dataset.filter);
+},20000);
+</script>
+</body>
+</html>
